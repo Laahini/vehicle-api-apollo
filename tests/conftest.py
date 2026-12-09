@@ -1,6 +1,7 @@
 """Shared pytest fixtures."""
 
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -10,10 +11,10 @@ from app.main import create_app
 
 
 @pytest.fixture
-def client() -> Iterator[TestClient]:
-    # Fresh in memory database per test, so tests never
-    # depend on each other or touch a real file
-    app = create_app("sqlite://")
+def client(tmp_path: Path) -> Iterator[TestClient]:
+    # Fresh database file in a temp folder for every test, so
+    # tests never depend on each other or touch vehicles.db
+    app = create_app(f"sqlite:///{tmp_path / 'test.db'}")
     with TestClient(app) as test_client:  # runs startup
         yield test_client
 

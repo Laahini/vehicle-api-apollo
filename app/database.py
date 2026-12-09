@@ -2,10 +2,9 @@
 
 from collections.abc import Iterator
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
-from sqlalchemy.pool import StaticPool
 
 
 class Base(DeclarativeBase):
@@ -13,26 +12,12 @@ class Base(DeclarativeBase):
 
 
 def build_engine(database_url: str) -> Engine:
-    """Create an engine with SQLite friendly options."""
-    kwargs: dict = {}
-    if database_url.startswith("sqlite"):
-        # FastAPI may use the connection from another thread
-        kwargs["connect_args"] = {"check_same_thread": False}
-        if database_url in ("sqlite://", "sqlite:///:memory:"):
-            # In memory DBs must share one connection to persist
-            kwargs["poolclass"] = StaticPool
-    engine = create_engine(database_url, **kwargs)
-
-    if database_url.startswith("sqlite"):
-
-        @event.listens_for(engine, "connect")
-        def _sqlite_pragmas(dbapi_conn, _record) -> None:
-            # SQLite ships with foreign keys off, turn them on
-            cursor = dbapi_conn.cursor()
-            cursor.execute("PRAGMA foreign_keys=ON")
-            cursor.close()
-
-    return engine
+    """Create the database engine."""
+    # FastAPI may run a request on a different thread than the
+    # one that opened the SQLite connection, so allow that
+    return create_engine(
+        database_url, connect_args={"check_same_thread": False}
+    )
 
 
 def init_db(engine: Engine) -> None:
